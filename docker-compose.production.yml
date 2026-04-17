@@ -1,0 +1,175 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: kimosiris-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kimosiris}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-kimosiris_db}
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=fr_FR.UTF-8"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backups:/backups
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kimosiris}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - kimosiris-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: kimosiris-redis
+    restart: always
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - kimosiris-network
+
+  # FastAPI Application
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kimosiris-api
+    restart: always
+    environment:
+      # Database
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kimosiris}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kimosiris_db}
+      
+      # Redis
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      
+      # API Config
+      API_V1_PREFIX: /api/v1
+      PROJECT_NAME: "Kimosiris API"
+      VERSION: "1.0.0"
+      DEBUG: "false"
+      
+      # Security
+      SECRET_KEY: ${SECRET_KEY}
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+      REFRESH_TOKEN_EXPIRE_DAYS: 7
+      ALGORITHM: HS256
+      
+      # AI
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      AI_MODEL: ${AI_MODEL:-gpt-4-turbo}
+      
+      # CORS (ALLOWED_ORIGINS doit matcher le champ Pydantic dans config.py)
+      ALLOWED_ORIGINS: '["http://localhost:3000","http://localhost:19006","http://213.156.133.48","https://app.kimosiris.com","https://kimosiris.com"]'
+      
+      # Email (SendGrid)
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY}
+      EMAIL_FROM: ${EMAIL_FROM:-noreply@kimosiris.com}
+      
+      # Monitoring
+      SENTRY_DSN: ${SENTRY_DSN}
+      ENVIRONMENT: production
+      
+    env_file:
+      - .env
+    volumes:
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+      - ./.env:/app/.env:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Note: La commande est définie dans le Dockerfile via entrypoint.sh
+    networks:
+      - kimosiris-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: kimosiris-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/nginx/kimosiris-http.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - api
+    networks:
+      - kimosiris-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Celery Worker (Background Tasks)
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kimosiris-celery-worker
+    restart: always
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kimosiris}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kimosiris_db}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    command: celery -A app.celery_worker worker --loglevel=info --concurrency=2
+    volumes:
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - kimosiris-network
+
+  # Flower (Celery Monitoring)
+  flower:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kimosiris-flower
+    restart: always
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    command: celery -A app.celery_worker flower --port=5555
+    ports:
+      - "5555:5555"
+    depends_on:
+      - redis
+      - celery-worker
+    networks:
+      - kimosiris-network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  kimosiris-network:
+    driver: bridge

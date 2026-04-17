@@ -1,0 +1,106 @@
+# ============================================
+# Kimosiris API - Requirements
+# Python 3.11+
+# ============================================
+
+# FastAPI & Web Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+gunicorn==21.2.0
+python-multipart==0.0.6
+
+# Pydantic & Validation
+pydantic==2.5.3
+pydantic-settings==2.1.0
+email-validator==2.1.0
+
+# Database - PostgreSQL
+sqlalchemy==2.0.25
+asyncpg==0.29.0
+psycopg2-binary==2.9.9
+alembic==1.13.1
+
+# Database - SQL Server (Sage)
+pyodbc==5.0.1
+
+# Redis Cache
+redis==5.0.1
+hiredis==2.3.2
+
+# Authentication & Security
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.1.2
+python-multipart==0.0.6
+cryptography==42.0.5  # Fernet encryption pour passwords SAGE
+
+# CORS & HTTP
+httpx==0.26.0
+requests==2.31.0
+
+# Logging & Monitoring
+loguru==0.7.2
+python-json-logger==2.0.7
+
+# Background Tasks
+celery==5.3.4
+flower==2.0.1
+
+# WebSocket
+websockets==12.0
+
+# Data Validation & Serialization
+orjson==3.9.12
+ujson==5.9.0
+
+# Date & Time
+python-dateutil==2.8.2
+pytz==2023.3.post1
+
+# File Handling
+openpyxl==3.1.2
+python-docx==1.1.0
+reportlab==4.0.9
+Pillow==10.2.0
+
+# GPS & Geolocation
+geopy==2.4.1
+
+# Email
+sendgrid==6.11.0
+
+# Testing
+pytest==7.4.4
+pytest-asyncio==0.23.3
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+httpx==0.26.0
+
+# Code Quality
+black==24.1.1
+ruff==0.1.14
+mypy==1.8.0
+
+# Environment & Config
+python-dotenv==1.0.0
+
+# Monitoring (Optional)
+sentry-sdk[fastapi]==1.40.0
+prometheus-fastapi-instrumentator==6.1.0
+
+# AI & Machine Learning
+openai==1.12.0
+anthropic==0.18.0
+tiktoken==0.6.0
+# DeepSeek: utilisé via le SDK openai (compatible OpenAI API)
+# Pas besoin d'un package dédié - base_url="https://api.deepseek.com/v1"
+
+# Rate Limiting
+slowapi==0.1.9
+
+# Utils
+python-slugify==8.0.1
+faker==22.0.0
+
+# QR Code Generation
+qrcode[pil]==7.4.2

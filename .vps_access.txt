@@ -1,0 +1,68 @@
+# ============================================
+# KIMOSIRIS VPS - ACCÈS SSH
+# ⚠️ CONFIDENTIEL - NE PAS COMMITTER SUR GIT
+# ============================================
+
+Hostname    : vps119777.serveur-vps.net
+IP          : 213.156.133.48
+Utilisateur : root
+Mot de passe: W5L6F4k9Q9S3B2B
+
+# ============================================
+# CONNEXION SSH
+# ============================================
+
+# Windows PowerShell
+ssh root@213.156.133.48
+# Mot de passe: W5L6F4k9Q9S3B2B
+
+# Alternative avec hostname
+ssh root@vps119777.serveur-vps.net
+
+# ============================================
+# PREMIÈRE CONNEXION - CHECKLIST
+# ============================================
+
+1. Se connecter en SSH
+2. Changer le mot de passe root (OBLIGATOIRE)
+3. Mettre à jour le système
+4. Installer Docker + outils
+5. Configurer DNS (api.kimosiris.com → 213.156.133.48)
+6. Upload du projet
+7. Lancement Docker
+8. SSL Let's Encrypt
+
+# ============================================
+# COMMANDES RAPIDES
+# ============================================
+
+# Changer mot de passe root
+passwd
+
+# Mise à jour système
+apt update && apt upgrade -y
+
+# Info serveur
+cat /etc/os-release
+free -h
+df -h
+lscpu | grep "CPU(s)"
+
+# ============================================
+# DNS À CONFIGURER (Panel LWS)
+# ============================================
+
+Type A :
+api.kimosiris.com       → 213.156.133.48
+app.kimosiris.com       → 213.156.133.48
+admin.kimosiris.com     → 213.156.133.48
+gps.kimosiris.com       → 213.156.133.48
+
+# ============================================
+# NOTES
+# ============================================
+
+Date réception: 16 avril 2026
+VPS: VPS M (4 vCore, 8GB RAM, 120GB SSD NVMe)
+Prix: 4,99€/mois
+Domaine: kimosiris.com (offert)
